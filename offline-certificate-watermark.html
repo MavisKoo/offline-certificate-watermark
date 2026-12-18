@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>离线图片水印工具</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1160px;margin:auto;padding:24px;background:#f3f6fa;color:#193047;font:15px/1.65 "Microsoft YaHei",sans-serif}
+h1{font-size:24px;margin:0 0 4px}
+small,footer,.hint{font-size:13px;color:#596e83}
+nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+section,figure{background:white;border:1px solid #dce4ed;border-radius:14px;padding:18px;margin:0 0 14px}
+button,input,select{font:inherit;accent-color:#116658}
+button,select,input[type=text]{border:1px solid #c8d5df;background:white;color:inherit;border-radius:7px;padding:6px 13px}
+button,summary,input[type=range]{cursor:pointer}
+button:hover{border-color:#116658}
+#all{background:#116658;color:white;border-color:#116658}
+button:disabled{opacity:.48;cursor:default}
+.grid,#graph{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.slot{background:#f4f8fa;border-radius:9px;padding:12px}
+.slot span,figcaption span{flex:1;overflow-wrap:anywhere;min-width:90px;font-size:13px}
+.slot button{font-size:14px;padding:4px 9px}
+input[type=text]{flex:1;min-width:130px;padding:9px 12px}
+br,[hidden]{display:none!important}
+input[type=range]{flex:1;min-width:80px;width:105px}
+canvas{width:100%;display:block;margin-top:10px;border:1px solid #edf1f5}
+canvas.ready{cursor:pointer}
+#notice{color:#ae4217}
+@media(max-width:760px){.grid,#graph{grid-template-columns:1fr}body{padding:12px}section,figure{padding:12px}}
+nav{margin:20px 0 0;gap:5px}
+nav button{position:relative;border:1px solid #d2dde7;border-bottom:none;border-radius:11px 11px 0 0;padding:11px 26px;font-weight:bold;background:#e5edf4;color:#51667b}
+nav button[aria-selected=true]{background:white;color:#116658;box-shadow:inset 0 3px #116658}
+nav button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:white}
+nav button:hover{color:#116658}
+section{border-top-left-radius:0;padding:0 22px}
+.step{padding:16px 0}
+.step+.step{border-top:1px solid #e0e8ef}
+h2,summary{display:flex;align-items:center;gap:10px;margin:0;font-size:16px;font-weight:bold;color:#193047}
+h2 span,summary span{display:grid;place-items:center;color:white;background:#116658;width:25px;height:25px;border-radius:50%;font:600 14px Arial}
+h2,details[open] summary{margin-bottom:11px}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"展开 ▾";margin-left:auto;font-size:13px;font-weight:normal;color:#116658}
+details[open] summary:after{content:"收起 ▴"}
+.hint{margin-top:7px}
+.options{gap:16px;font-size:14px}
+.options label,.adjust{display:flex;align-items:center;gap:7px}
+.options input{margin:0}
+#color{width:42px;height:28px;border:1px solid #c8d5df;border-radius:5px;background:white}
+#fontSelect{max-width:155px;padding:4px 8px}
+.adjustments{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 25px;margin-top:12px;font-size:14px}
+.adjust label:first-child{min-width:4em}
+.adjust .label{width:38px;text-align:right;color:#116658;font-variant-numeric:tabular-nums}
+#graph:not(:empty){margin-top:15px}
+figure{margin:0;padding:12px}
+footer a{color:inherit}
+@media(max-width:760px){section{padding:0 12px}nav button{flex:1;padding:10px 5px}.options{gap:10px}.adjustments{grid-template-columns:1fr}.purpose input{min-width:90px}.purpose{gap:5px;font-size:14px}}
+</style>
+<body>
+<h1>离线图片水印工具</h1>
+<small>图片仅在本机处理，支持 PNG、JPEG 和 WebP。</small>
+<nav role="tablist" aria-label="水印模板">
+<button id="normal" role="tab" aria-selected="true" aria-controls="panel">常用证照</button>
+<button id="blank" role="tab" aria-selected="false" aria-controls="panel" tabindex="-1">空白自定义</button>
+</nav>
+<section role="tabpanel" id="panel" aria-labelledby="normal">
+<div class="step">
+<h2><span>1</span>选择图片</h2>
+<div id="fixed">
+<div class="grid" id="slots"></div>
+<div class="hint">证照原图保存在当前浏览器，下次打开自动载入。请勿在公用电脑上保存。更换浏览器、使用无痕窗口或清除浏览器数据后可能需要重新选择。</div>
+</div>
+<div hidden id="custom">
+<div class="row"><button id="add">添加图片（可多选）</button><button id="clear">清空图片和文字</button><small>此模板不保存图片和文字</small></div>
+</div>
+<div role="alert" id="notice"></div>
+</div>
+<div class="step">
+<h2><span>2</span>填写水印文字</h2>
+<div class="row purpose"><b>仅供</b><input type="text" id="purpose" autocomplete="off" aria-label="用途" placeholder="填写用途，如办理银行开户"><b>之用，他用无效</b></div>
+<div class="row" hidden id="freeText"><input type="text" id="text" aria-label="自定义水印文字" autocomplete="off" placeholder="输入完整水印内容"></div>
+</div>
+<details class="step" id="settings" open>
+<summary><span>3</span>调整水印样式</summary>
+<div class="row options">
+<label>颜色<input type="color" id="color" value="#000000"><span id="label-color"></span></label>
+<label>字体<select id="fontSelect"></select></label>
+<label><input type="checkbox" id="bold" checked>加粗</label><label><input type="checkbox" id="italic">斜体</label><label><input type="checkbox" id="xx" checked>交错</label>
+</div>
+<div class="adjustments">
+<div class="adjust"><label for="alpha">不透明度</label><input type="range" id="alpha" min="0.01" max="1" step="0.01" autocomplete="off" value="0.25"><label class="label" id="label-alpha"></label></div>
+<div class="adjust"><label for="size">字号</label><input type="range" id="size" min="0.1" max="5" step="0.01" autocomplete="off" value="0.8"><label class="label" id="label-size"></label></div>
+<div class="adjust"><label for="radio">角度</label><input type="range" id="radio" min="-180" max="180" step="1" autocomplete="off" value="-30"><label class="label" id="label-radio"></label></div>
+<div class="adjust"><label for="marginHorizon">左右间隔</label><input type="range" id="marginHorizon" min="-5" max="12" step="0.1" autocomplete="off" value="1.5"><label class="label" id="label-marginHorizon"></label></div>
+<div class="adjust"><label for="marginVertical">上下间隔</label><input type="range" id="marginVertical" min="-5" max="12" step="0.1" autocomplete="off" value="7.0"><label class="label" id="label-marginVertical"></label></div>
+</div>
+</details>
+<div class="step">
+<h2><span>4</span>下载</h2>
+<div class="row">
+        <button id="all" disabled>下载全部</button>
+        <label>
+            PNG格式
+            <input type="radio" value="image/png" name="pic-type" class="pic-type" checked>
+        </label>
+        <label>
+            JPEG格式
+            <input type="radio" value="image/jpeg" name="pic-type" class="pic-type">
+        </label>
+        <label>
+            Webp格式
+            <input type="radio" value="image/webp" name="pic-type" class="pic-type">
+        </label>
+
+        <span id="pic-quality-div" style="display: none">
+            <label for="pic-quality">图像质量</label>
+            <input type="range" id="pic-quality" min="1" max="100" step="1" autocomplete="off" value="92">
+            <label class="label" id="label-pic-quality"></label>
+        </span>
+    </div>
+
+
+<div id="graph"></div>
+</div>
+</section>
+<footer>基于 <a href="https://github.com/sleepybear1113/offline-picture-watermark" target="_blank" rel="noopener noreferrer">offline-picture-watermark</a> 修改。</footer>
+<script>
+const $=s=>document.querySelector(s);
+        const fontOptions = ["Arial", "Helvetica", "Times New Roman", "Courier New", "Verdana", "Georgia", "Impact", "Tahoma", "Palatino", "Garamond", "Bookman", "Comic Sans MS", "Century Gothic", "Arial Black", "Lucida Console",
+            "幼圆", "新宋体", "文泉驿微米黑", "微软正黑体", "微软雅黑", "宋体", "思源宋体", "思源黑体", "苹方", "隶书", "楷体", "开源字体", "华文中宋", "华文中宋", "华文行楷", "华文行楷", "华文新魏", "华文新魏", "华文细黑", "华文宋体", "华文宋体", "华文隶书", "华文隶书", "华文楷体", "华文楷体", "华文琥珀", "华文琥珀", "华文黑体", "华文仿宋", "华文仿宋", "华文彩云", "黑体", "汉仪雅酷黑W", "汉仪小麦体", "汉仪尚魏手书W", "汉仪旗黑", "汉仪旗黑", "汉仪旗黑", "汉仪乐喵体简", "汉仪楷体", "汉仪家书简", "汉仪黑荔枝", "汉仪大宋简", "汉仪大黑简", "汉仪程行体", "汉仪PP体简", "仿宋",];
+        const selectElement = $("#fontSelect");
+        // 遍历字体选项数组
+        for (let i = 0; i < fontOptions.length; i++) {
+            const optionElement = document.createElement("option");
+            optionElement.value = fontOptions[i];
+            optionElement.textContent = fontOptions[i];
+            optionElement.style.fontFamily = fontOptions[i];
+            selectElement.appendChild(optionElement);
+        }
+
+const fixed=[null,null], extra=[], slots=[], graph=$('#graph');
+let custom=false, busy=true, db;
+const active=()=>custom?extra:fixed.filter(Boolean);
+function watermark(){
+    const value=$(custom?'#text':'#purpose').value.trim();
+    return custom||!value?value:'仅供'+value+'之用，他用无效';
+}
+function warn(msg=''){$('#notice').textContent=msg}
+function openStore(){
+    return new Promise((resolve,reject)=>{
+        const req=indexedDB.open('offline-watermark-common-certs-v1',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('originals');
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=req.onblocked=()=>reject();
+    });
+}
+function access(index,file){
+    return new Promise((resolve,reject)=>{
+        const tx=db.transaction('originals',file===undefined?'readonly':'readwrite');
+        const store=tx.objectStore('originals');
+        const req=file===undefined?store.get(index):file===null?store.delete(index):store.put(file,index);
+        tx.oncomplete=()=>resolve(req.result);
+        tx.onabort=()=>reject(tx.error);
+    });
+}
+function button(label,fn){
+    const el=document.createElement('button');
+    el.textContent=label;
+    el.onclick=fn;
+    return el;
+}
+function picker(multiple,fn){
+    const el=document.createElement('input');
+    el.type='file';
+    el.hidden=true;
+    el.accept='image/png,image/jpeg,image/webp';
+    el.multiple=multiple;
+    el.onchange=async()=>{
+        const files=Array.from(el.files);
+        el.value='';
+        if(!files.length||busy)return;
+        busy=true;
+        warn();
+        render();
+        try{await fn(files)}finally{busy=false;render()}
+    };
+    document.body.append(el);
+    return el;
+}
+async function decode(file){
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error();
+    const img=new Image();
+    img.src=URL.createObjectURL(file);
+    try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
+    const canvas=document.createElement('canvas');
+    canvas.width=img.naturalWidth;
+    canvas.height=img.naturalHeight;
+    if(!canvas.getContext('2d'))throw Error();
+    return {img,canvas,name:file.name};
+}
+async function change(index,file){
+    let item=null;
+    if(file){
+        try{item=await decode(file)}catch{return warn('图片无法读取，请重新选择 PNG、JPEG 或 WebP。原证照未更改。')}
+    }
+    try{await access(index,file)}
+    catch{
+        if(!item)return warn('移除失败，请检查浏览器存储权限。');
+        item.temporary=true;
+        warn('保存失败，本次可临时使用。重新打开时可能仍显示旧证照。');
+    }
+    fixed[index]=item;
+}
+for(const [i,title] of ['营业执照','法人身份证'].entries()){
+    const box=document.createElement('div');
+    box.className='slot row';
+    const heading=document.createElement('b');
+    heading.textContent=title;
+    const name=document.createElement('span');
+    const input=picker(false,files=>change(i,files[0]));
+    const choose=button('选择图片',()=>input.click());
+    const remove=button('移除',async()=>{
+        if(!confirm('移除浏览器中保存的'+title+'？原文件不受影响。'))return;
+        busy=true;
+        warn();
+        render();
+        await change(i,null);
+        busy=false;
+        render();
+    });
+    box.append(heading,name,choose,remove);
+    $('#slots').append(box);
+    slots.push({name,choose,remove,title});
+}
+const upload=picker(true,async files=>{
+    const failed=[];
+    for(const file of files){
+        try{extra.push(await decode(file))}catch{failed.push(file.name)}
+    }
+    if(failed.length)warn('无法读取以下图片：'+failed.join('、'));
+});
+$('#add').onclick=()=>upload.click();
+$('#clear').onclick=()=>{extra.length=0;$('#text').value='';warn();render()};
+function switchMode(value){
+    custom=value;
+    $('#fixed').hidden=custom;
+    $('.purpose').hidden=custom;
+    $('#freeText').hidden=!custom;
+    $('#normal').tabIndex=custom?-1:0;
+    $('#blank').tabIndex=custom?0:-1;
+    $('#panel').setAttribute('aria-labelledby',custom?'blank':'normal');
+    $('#custom').hidden=!custom;
+    $('#blank').setAttribute('aria-selected',custom);
+    $('#normal').setAttribute('aria-selected',!custom);
+    warn();
+    render();
+}
+$('#normal').onclick=()=>switchMode(false);
+$('#blank').onclick=()=>switchMode(true);
+$('nav').onkeydown=event=>{
+    if(busy||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    switchMode(event.key==='Home'?false:event.key==='End'?true:!custom);
+    $(custom?'#blank':'#normal').focus();
+};
+function draw({canvas,img},text){
+    const ctx=canvas.getContext('2d'), w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(img,0,0);
+    if(!text)return;
+    ctx.save();
+    ctx.fillStyle=$('#color').value;
+    ctx.globalAlpha=Number($('#alpha').value);
+    const size=$('#size').value*Math.max(15,Math.min(w,h)/25);
+    ctx.font=($('#italic').checked?'italic ':'')+($('#bold').checked?'bold ':'')+size+'px "'+selectElement.value+'", sans-serif';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    const width=ctx.measureText(text).width;
+    const dx=Math.max(10,width+$('#marginHorizon').value*size);
+    const dy=Math.max(10,size*(1+Number($('#marginVertical').value)));
+    const angle=$('#radio').value*Math.PI/180;
+    const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+    const xLimit=(w*c+h*s+width)/2,yLimit=(h*c+w*s+size)/2;
+    ctx.translate(w/2,h/2);
+    ctx.rotate(angle);
+    const rows=Math.ceil(yLimit/dy),cols=Math.ceil(xLimit/dx);
+    for(let row=-rows;row<=rows;row++){
+        const offset=$('#xx').checked&&row%2?0.5:0;
+        for(let col=-cols;col<=cols;col++)ctx.fillText(text,(col+offset)*dx,row*dy);
+    }
+    ctx.restore();
+}
+function save(item){
+    const text=watermark();
+    if(!text||busy)return;
+    const now=new Date();
+    const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('');
+    const clean=s=>s.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_');
+    const base=custom ? clean(item.name.replace(/\.[^.]+$/,'')) : slots[fixed.indexOf(item)].title;
+    const type=$('.pic-type:checked').value;
+    item.canvas.toBlob(blob=>{
+        if(!blob)return warn('图片导出失败，请尝试缩小原图。');
+        const link=document.createElement('a');
+        link.download=date+'-'+base+'-'+clean(text)+'.'+blob.type.split('/')[1];
+        link.href=URL.createObjectURL(blob);
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    },type,$('#pic-quality').value/100);
+}
+$('#all').onclick=()=>active().forEach(save);
+function refresh(){
+    const text=watermark();
+    $('#all').disabled=busy||!text||!active().length;
+    for(const item of active()){
+        draw(item,text);
+        item.canvas.classList.toggle('ready',!!text&&!busy);
+        item.download.disabled=busy||!text;
+    }
+}
+function render(){
+    for(const id of ['normal','blank','add','clear'])$('#'+id).disabled=busy;
+    slots.forEach(({name,choose,remove},i)=>{
+        const item=fixed[i];
+        name.textContent=item?(item.temporary?'仅本次 · ':'')+item.name:busy?'读取中…':'未选择';
+        choose.textContent=item?'更换':'选择图片';
+        choose.disabled=remove.disabled=busy;
+        remove.hidden=!item;
+    });
+    graph.replaceChildren();
+    for(const item of active()){
+        const figure=document.createElement('figure'),cap=document.createElement('figcaption');
+        cap.className='row';
+        const name=document.createElement('span');
+        name.textContent=custom?item.name:slots[fixed.indexOf(item)].title+' · '+item.name;
+        item.download=button('下载',()=>save(item));
+        cap.append(name,item.download);
+        if(custom){
+            const remove=button('移除',()=>{extra.splice(extra.indexOf(item),1);render()});
+            remove.disabled=busy;
+            cap.append(remove);
+        }
+        item.canvas.onclick=()=>save(item);
+        figure.append(cap,item.canvas);
+        graph.append(figure);
+    }
+    refresh();
+}
+for(const el of document.querySelectorAll('input[type=range],#color')){
+    const update=()=>$('#label-'+el.id).textContent=el.value;
+    el.oninput=update;
+    update();
+}
+$('#settings').oninput=refresh;
+$('#text').oninput=$('#purpose').oninput=refresh;
+function quality(){$('#pic-quality-div').style.display=$('.pic-type:checked').value==='image/png'?'none':''}
+document.querySelectorAll('.pic-type').forEach(el=>el.onchange=quality);
+quality();
+async function init(){
+    render();
+    try{
+        db=await openStore();
+        await Promise.all(slots.map(async({title},i)=>{
+            try{
+                const file=await access(i);
+                if(file)fixed[i]=await decode(file);
+            }catch{warn(title+'读取失败，请重新选择。')}
+        }));
+    }catch{warn('浏览器存储不可用，证照仅本次有效。')}
+    busy=false;
+    render();
+}
+init();
+</script>
+</body>
+</html>
