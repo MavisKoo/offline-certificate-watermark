@@ -1,26 +1,26 @@
-# offline-picture-watermark 离线图片水印
-## 简介
-这是一个专门用于给身份证等敏感证件打水印的工具，完全基于浏览器本地 API，无任何网络请求，欢迎大家 Star、Issue、PR。
-## 原理
-使用浏览器 HTML5 的 `canvas` 功能，对 `canvas` 使用 `fillText()` 方法来填充水印。
-![sample.png](images/sample.png)
-## 功能
-- 批量添加水印。
-- 完全本地，不依赖网络。
-- 无其他框架依赖，单 HTML 文件，使用原生 JavaScript。
-- 批量下载水印图片。
-- 支持设置水印颜色、透明度、字体大小。
-- （新增）支持水印角度自定义。
-- （新增）支持调整水印水平、垂直间距。
-- （新增）支持字体选择。
-- （新增）导出支持选择格式和质量。
-## 使用
-直接下载 `watermark.html` 在本地浏览器打开。或者直接点击传送门使用 [watermark.html](https://sleepybear1113.github.io/offline-picture-watermark/watermark.html)。
-## 贡献
-如果你想参与这个软件的开发，欢迎 PR。
-## 致谢
-本项目二次 fork 自 [jzsn2018/offline-photo-watermark](https://github.com/jzsn2018/offline-photo-watermark), 并在此基础上进行二次修改。
+# 离线证照水印工具
 
-该项目的原项目为 [joyqi/sfz](https://github.com/joyqi/sfz)。
+[在线演示](https://maviskoo.github.io/offline-certificate-watermark/) · [下载离线版](https://github.com/MavisKoo/offline-certificate-watermark/raw/refs/heads/master/offline-certificate-watermark.html) · [更新记录](CHANGELOG.md)
 
-为上述二人的贡献表示特别的感谢。
+给营业执照、法人身份证等图片批量添加用途水印。只需一个 HTML 文件，无需安装或启动服务器。
+
+## 如何使用
+
+1. 下载 [offline-certificate-watermark.html](./offline-certificate-watermark.html)（在文件页点击 Download raw file），用浏览器打开。
+2. 在「常用证照」中分别选择营业执照和法人身份证。以后用同一浏览器打开同一文件，可直接载入原图，也可单独更换或移除。
+3. 输入用途，例如「办理银行开户」，预览会显示「仅供办理银行开户之用，他用无效」。在「空白自定义」中可另选多张图片，自行填写整句水印。
+4. 调整颜色、字体、不透明度、字号、角度及间隔，单张下载或下载全部。支持 PNG、JPEG 和 WebP。
+
+常用证照示例：`20261218-营业执照-仅供办理银行开户之用，他用无效.png`。自定义模式使用原文件名（去掉扩展名）代替证照名称。
+
+## 图片存储
+
+- 在线演示仅在当前页面处理图片，不写入证照数据库。请用虚构样图体验。
+- 离线版通过浏览器 IndexedDB 保存常用证照原图，未额外加密。请在自己的设备和浏览器账户中使用。清除浏览器数据可能导致已存图片丢失，请保留原文件。
+- 两种模式都使用 Canvas 在本机生成图片。请勿将真实证照、导出文件或含个人信息的截图提交到仓库。
+
+## 来源与许可
+
+MavisKoo 于 2026-12-18 在 [sleepybear1113/offline-picture-watermark](https://github.com/sleepybear1113/offline-picture-watermark) 基础上修改，新增证照模板、用途输入、分步界面和文件命名规则。感谢上游项目 [jzsn2018/offline-photo-watermark](https://github.com/jzsn2018/offline-photo-watermark) 和 [joyqi/sfz](https://github.com/joyqi/sfz)。
+
+本项目遵循 [GNU GPL v3](LICENSE)。原版页面保留在 `watermark.html`。

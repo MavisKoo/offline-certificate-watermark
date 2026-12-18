@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>离线图片水印工具</title>
+<!-- Modified by MavisKoo on 2026-12-18. GNU GPL v3. See LICENSE. -->
+<title>离线证照水印工具</title>
 <style>
 *{box-sizing:border-box}
 body{max-width:1160px;margin:auto;padding:24px;background:#f3f6fa;color:#193047;font:15px/1.65 "Microsoft YaHei",sans-serif}
@@ -54,11 +55,12 @@ details[open] summary:after{content:"收起 ▴"}
 .adjust .label{width:38px;text-align:right;color:#116658;font-variant-numeric:tabular-nums}
 #graph:not(:empty){margin-top:15px}
 figure{margin:0;padding:12px}
+footer{text-align:center;font-size:12px}
 footer a{color:inherit}
 @media(max-width:760px){section{padding:0 12px}nav button{flex:1;padding:10px 5px}.options{gap:10px}.adjustments{grid-template-columns:1fr}.purpose input{min-width:90px}.purpose{gap:5px;font-size:14px}}
 </style>
 <body>
-<h1>离线图片水印工具</h1>
+<h1>离线证照水印工具</h1>
 <small>图片仅在本机处理，支持 PNG、JPEG 和 WebP。</small>
 <nav role="tablist" aria-label="水印模板">
 <button id="normal" role="tab" aria-selected="true" aria-controls="panel">常用证照</button>
@@ -124,7 +126,7 @@ footer a{color:inherit}
 <div id="graph"></div>
 </div>
 </section>
-<footer>基于 <a href="https://github.com/sleepybear1113/offline-picture-watermark" target="_blank" rel="noopener noreferrer">offline-picture-watermark</a> 修改。</footer>
+<footer><a href="https://github.com/MavisKoo" target="_blank" rel="noopener noreferrer">MavisKoo</a> · <a href="https://github.com/MavisKoo/offline-certificate-watermark" target="_blank" rel="noopener noreferrer">项目仓库</a> · v1.0.0 · <a href="https://github.com/MavisKoo/offline-certificate-watermark/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a><br style="display:block">2026-12-18 基于 <a href="https://github.com/sleepybear1113/offline-picture-watermark" target="_blank" rel="noopener noreferrer">offline-picture-watermark</a> 修改。</footer>
 <script>
 const $=s=>document.querySelector(s);
         const fontOptions = ["Arial", "Helvetica", "Times New Roman", "Courier New", "Verdana", "Georgia", "Impact", "Tahoma", "Palatino", "Garamond", "Bookman", "Comic Sans MS", "Century Gothic", "Arial Black", "Lucida Console",
@@ -139,6 +141,16 @@ const $=s=>document.querySelector(s);
             selectElement.appendChild(optionElement);
         }
 
+const demo=location.protocol!=='file:';
+if(demo){
+    document.title=$('h1').textContent='证照水印工具 · 在线演示';
+    $('.hint').textContent='演示版仅在本页临时处理图片，刷新后清空。请使用示例图片。';
+    const link=document.createElement('a');
+    link.href='./offline-certificate-watermark.html';
+    link.download='offline-certificate-watermark.html';
+    link.textContent='下载离线版';
+    $('.hint').append(' ',link);
+}
 const fixed=[null,null], extra=[], slots=[], graph=$('#graph');
 let custom=false, busy=true, db;
 const active=()=>custom?extra:fixed.filter(Boolean);
@@ -204,6 +216,7 @@ async function change(index,file){
     if(file){
         try{item=await decode(file)}catch{return warn('图片无法读取，请重新选择 PNG、JPEG 或 WebP。原证照未更改。')}
     }
+    if(demo){fixed[index]=item;return}
     try{await access(index,file)}
     catch{
         if(!item)return warn('移除失败，请检查浏览器存储权限。');
@@ -221,7 +234,7 @@ for(const [i,title] of ['营业执照','法人身份证'].entries()){
     const input=picker(false,files=>change(i,files[0]));
     const choose=button('选择图片',()=>input.click());
     const remove=button('移除',async()=>{
-        if(!confirm('移除浏览器中保存的'+title+'？原文件不受影响。'))return;
+        if(!confirm(demo?'移除本页的'+title+'？':'移除浏览器中保存的'+title+'？原文件不受影响。'))return;
         busy=true;
         warn();
         render();
@@ -357,6 +370,7 @@ function quality(){$('#pic-quality-div').style.display=$('.pic-type:checked').va
 document.querySelectorAll('.pic-type').forEach(el=>el.onchange=quality);
 quality();
 async function init(){
+    if(demo){busy=false;render();return}
     render();
     try{
         db=await openStore();

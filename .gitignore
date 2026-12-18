@@ -61,3 +61,11 @@ typings/
 .next
 
 .idea
+# Local originals and exports
+/private/
+/exports/
+/*.[pP][nN][gG]
+/*.[jJ][pP][gG]
+/*.[jJ][pP][eE][gG]
+/*.[wW][eE][bB][pP]
+/*.pdf
