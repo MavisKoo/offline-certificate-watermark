@@ -1,6 +1,6 @@
 # 离线证照水印工具
 
-[在线演示](https://maviskoo.github.io/offline-certificate-watermark/) · [下载离线版](https://maviskoo.github.io/offline-certificate-watermark/download.html) · [更新记录](CHANGELOG.md)
+[在线演示](https://maviskoo.github.io/offline-certificate-watermark/) · [下载离线版](https://maviskoo.github.io/offline-certificate-watermark/download.html) · [备用下载 ZIP](https://github.com/MavisKoo/offline-certificate-watermark/archive/refs/heads/gh-pages.zip) · [更新记录](CHANGELOG.md)
 
 给营业执照、法人身份证等图片批量添加用途水印。只需一个 HTML 文件，无需安装或启动服务器。
 
@@ -12,6 +12,8 @@
 4. 调整颜色、字体、不透明度、字号、角度及间隔，单张下载或下载全部。支持 PNG、JPEG 和 WebP。
 
 常用证照示例：`20261218-营业执照-仅供办理银行开户之用，他用无效.png`。自定义模式使用原文件名（去掉扩展名）代替证照名称。
+
+如浏览器拦截 HTML 下载，可使用上方「备用下载 ZIP」，解压后双击 `offline-certificate-watermark.html`。
 
 ## 图片存储
 
